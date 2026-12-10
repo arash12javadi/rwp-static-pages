@@ -180,7 +180,8 @@ function cleanCopy(copy: HTMLElement) {
     else frame.removeAttribute('srcdoc');
   });
   copy.querySelectorAll('style').forEach((style) => {
-    style.textContent = (style.textContent || '').replace(/</g, '\\3c ');
+    // Only a `<` that could start a tag: `@media (width <= 700px)` must stay readable.
+    style.textContent = (style.textContent || '').replace(/<(?=[a-z/!?])/gi, '\\3c ');
   });
   const all = [copy, ...Array.from(copy.querySelectorAll('*'))];
   for (const element of all) {
@@ -405,7 +406,7 @@ export function takeSnapshot(doc: Document, choices: BlockChoices): Snapshot {
 export function previewDocument(snapshot: Snapshot): string {
   const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const links = snapshot.headLinks.map((href) => `<link rel="stylesheet" href="${escape(href)}">`).join('');
-  const css = snapshot.css.replace(/</g, '\\3c ');
+  const css = snapshot.css.replace(/<(?=[a-z/!?])/gi, '\\3c ');
   return `<!doctype html><html${snapshot.lang ? ` lang="${escape(snapshot.lang)}"` : ''}${snapshot.dir ? ` dir="${snapshot.dir}"` : ''}><head><meta charset="utf-8"><base href="${escape(window.location.origin)}/"><meta name="viewport" content="width=device-width, initial-scale=1">${links}<style>${css}
 .rwp-static-live{display:block;width:var(--rwp-static-w,auto);max-width:100%;min-height:var(--rwp-static-h,1.5em);border-radius:8px;background:rgb(148 163 184/22%)}span.rwp-static-live{display:inline-block;min-width:4em;vertical-align:middle}</style></head><body><div id="rwp-static">${snapshot.html}</div></body></html>`;
 }

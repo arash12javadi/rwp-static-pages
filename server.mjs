@@ -7,10 +7,9 @@
  * because a saved snapshot reaches visitors only after the next build, and the deploy hook that starts one
  * must not leave the server. The hook is read per request and never returned.
  */
-import { DEPLOY_CONFIG_KEY, deployHookFrom } from '../../server/integrationConfig.mjs';
 import { authorizeSettingsManager } from '../../server/integrationSettings.mjs';
 import { triggerDeployHook } from '../../server/pluginInstaller.mjs';
-import { readPluginIntegrationRows } from '../../server/pluginIntegrationAccess.mjs';
+import { readPluginDeployment } from '../../server/pluginIntegrationAccess.mjs';
 
 const PLUGIN_ID = 'rwp-static-pages';
 const str = (value) => (typeof value === 'string' ? value.trim() : '');
@@ -24,14 +23,7 @@ async function allowed(ctx) {
 }
 
 /** The deploy hook from Settings → Integrations → Deployments; `triggerDeployHook` falls back to VERCEL_DEPLOY_HOOK_URL. */
-async function savedHook(ctx) {
-  const rows = await readPluginIntegrationRows(PLUGIN_ID, [DEPLOY_CONFIG_KEY], {
-    supabaseUrl: str(ctx?.supabase?.url),
-    supabaseKey: str(ctx?.supabase?.secretKey),
-    env: process.env || {},
-  });
-  return deployHookFrom(rows.settings?.[DEPLOY_CONFIG_KEY]);
-}
+const deployment = (ctx) => readPluginDeployment(PLUGIN_ID, ctx?.supabase);
 
 export default {
   id: PLUGIN_ID,
@@ -40,10 +32,10 @@ export default {
     'GET status': async (ctx) => {
       const refused = await allowed(ctx);
       if (refused) return refused;
-      const hook = await savedHook(ctx).catch(() => '');
+      const { configured, vercel } = await deployment(ctx);
       return {
         status: 200,
-        body: { ok: true, deployHook: Boolean(hook || str(process.env.VERCEL_DEPLOY_HOOK_URL)), vercel: Boolean(process.env.VERCEL) },
+        body: { ok: true, deployHook: configured, vercel },
       };
     },
 
@@ -51,7 +43,7 @@ export default {
     'POST rebuild': async (ctx) => {
       const refused = await allowed(ctx);
       if (refused) return refused;
-      const result = await triggerDeployHook(await savedHook(ctx).catch(() => ''));
+      const result = await triggerDeployHook((await deployment(ctx)).hook);
       if (!result.configured) {
         return refuse(409, 'No deploy hook is saved. Add one under Settings → Integrations → Deployments (on Vercel: Project → Settings → Git → Deploy Hooks), or redeploy the site yourself.');
       }

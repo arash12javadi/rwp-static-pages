@@ -1,7 +1,7 @@
 {
   "id": "rwp-static-pages",
   "name": "RWP Static Pages",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "React-WP",
   "description": "Makes the pages you choose (your homepage, for example) open instantly on a visitor's first visit: each one is saved as a finished HTML page with its own CSS, shown before the app has loaded. Blocks that change per visitor, like the cart or the account menu, load live in their own place. The plugin suggests which pages and blocks to choose; you decide.",
   "entry": "./index.tsx",
